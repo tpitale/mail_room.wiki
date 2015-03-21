@@ -70,3 +70,39 @@ esac
 
 exit $RETVAL
 ```
+
+# Upstart with chruby Example #
+
+```bash
+# /etc/init/mail_room.conf
+description "mail_room process"
+
+# change to the user you want to run this ruby script as
+setuid deploy
+setgid deploy
+
+# This starts upon bootup and stops on shutdown
+# check runlevel of running system with `runlevel` command
+start on runlevel [2345]
+stop on runlevel [06]
+
+# controls for respawning this process if it dies
+respawn # yes, we want this to respawn
+respawn limit 1 30 # only try 1x to respawn in 30 seconds
+
+# change to the directory you want to run mail_room from
+chdir /some/directory/
+
+script
+# give us a login shell to load rbenv/chruby, YMMV
+exec /bin/bash -l <<EOT
+  export HOME="$(eval echo ~$(id -un))"
+
+  source /usr/local/share/chruby/chruby.sh
+  chruby 2.2.0 # change this to your ruby version!
+
+  # you may not need 'bundle exec' depending on your gem installation
+  exec bundle exec mail_room -c /path/to/config.yml
+EOT
+end script
+```
